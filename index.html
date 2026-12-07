@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Produtividade Adimplência | CDT Campo Grande</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#062a22; --bg2:#0a3a2f; --card:#0d4336; --card2:#11503f; --line:#1c6450;
+    --txt:#eafff6; --muted:#9cc9b8; --accent:#3ee0a8; --accent2:#c8f26b;
+    --warn:#ffb648; --bad:#ff6b6b; --good:#3ee0a8;
+    --c1:#3ee0a8; --c2:#7cc4ff; --c3:#ffb648;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Outfit',system-ui,sans-serif;background:radial-gradient(1200px 600px at 80% -10%,#0f5a45 0%,transparent 60%),var(--bg);color:var(--txt);min-height:100vh}
+  .wrap{max-width:1200px;margin:0 auto;padding:20px 18px 60px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:18px;padding:12px 18px;margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px}
+  .brand .dot{width:30px;height:30px;border-radius:50%;border:3px solid var(--accent);display:grid;place-items:center;font-size:14px}
+  .controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  select,button{font-family:inherit;background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:14px;cursor:pointer}
+  button.primary{background:var(--accent);color:#04281f;border-color:var(--accent);font-weight:600}
+  .banner{background:rgba(255,182,72,.12);border:1px solid rgba(255,182,72,.4);color:#ffd9a0;border-radius:14px;padding:10px 14px;margin-bottom:16px;font-size:14px;display:none}
+  .hello small{color:var(--muted);font-size:14px}
+  .hello h1{font-size:40px;font-weight:800;line-height:1.1;margin:4px 0 14px}
+  .hello h1 span{color:var(--accent)}
+  .card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:22px}
+  .grid{display:grid;gap:16px}
+  .g-hero{grid-template-columns:220px 1fr}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:1.4fr 1fr}
+  @media(max-width:900px){.g-hero,.g3,.g2{grid-template-columns:1fr}.hello h1{font-size:30px}}
+  .ring{position:relative;width:190px;height:190px;margin:auto}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .center{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .ring .big{font-size:46px;font-weight:800;line-height:1}
+  .ring .sub{color:var(--muted);font-size:14px}
+  .ring .pct{color:var(--accent);font-weight:600;font-size:14px}
+  .tag{display:inline-flex;align-items:center;gap:6px;color:var(--accent);font-size:13px;font-weight:600}
+  .tag:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--accent)}
+  h2{font-size:30px;font-weight:800;margin:6px 0 8px}
+  h3{font-size:18px;font-weight:700;margin-bottom:12px}
+  p.help{color:var(--muted);font-size:14px;line-height:1.45}
+  .bar{background:rgba(255,255,255,.08);border-radius:999px;height:10px;overflow:hidden;margin-top:8px}
+  .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:999px;transition:width .8s}
+  .metabox{background:rgba(0,0,0,.18);border-radius:16px;padding:14px 16px;margin-top:14px}
+  .row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px}
+  .row b{font-size:15px}
+  .muted{color:var(--muted)}
+  .pills{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .pill{background:rgba(0,0,0,.2);border:1px solid var(--line);border-radius:999px;padding:8px 14px;font-size:13px}
+  .pill b{font-size:16px;margin-right:4px}
+  /* colaboradoras */
+  .person{position:relative;overflow:hidden}
+  .person .head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .avatar{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#04281f}
+  .person .name{font-weight:700;font-size:17px}
+  .person .rank{margin-left:auto;font-size:13px;color:var(--muted)}
+  .mini{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+  .mini div{background:rgba(0,0,0,.18);border-radius:12px;padding:10px}
+  .mini small{display:block;color:var(--muted);font-size:12px}
+  .mini b{font-size:18px}
+  .status{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;display:inline-block;margin-top:10px}
+  .ok{background:rgba(62,224,168,.15);color:var(--good)}
+  .mid{background:rgba(255,182,72,.15);color:var(--warn)}
+  .low{background:rgba(255,107,107,.15);color:var(--bad)}
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th,td{text-align:right;padding:9px 8px;border-bottom:1px solid var(--line)}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+  .section{margin-top:18px}
+  .chartbox{position:relative;height:280px}
+  footer{color:var(--muted);font-size:12px;text-align:center;margin-top:30px}
+  .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs button.on{background:var(--accent);color:#04281f;border-color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand"><div class="dot">∞</div> Adimplência · CDT Campo Grande</div>
+    <div class="controls">
+      <select id="selMes" aria-label="Mês de referência"></select>
+      <button id="btnAtualizar" class="primary">Atualizar dados</button>
+    </div>
+  </header>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="hello">
+    <small id="hoje"></small>
+    <h1>Olá, <span>time de Adimplência</span></h1>
+  </div>
+
+  <!-- HERO: unidade -->
+  <section class="card grid g-hero">
+    <div class="ring" id="ringUnidade"></div>
+    <div>
+      <div class="tag" id="tagMes"></div>
+      <h2 id="faltamHoje"></h2>
+      <p class="help" id="ajudaMeta">A meta de hoje é o que falta do mês dividido pelos dias úteis que restam, contando hoje. Se ficar abaixo hoje, a meta de amanhã sobe.</p>
+      <div class="metabox">
+        <div class="row"><span>Meta do mês (time)</span><b id="metaMesTxt"></b></div>
+        <div class="bar"><i id="metaMesBar" style="width:0"></i></div>
+        <div class="row" style="margin-top:6px"><span class="muted" id="faltamMes"></span><span class="muted" id="projecao"></span></div>
+      </div>
+      <div class="pills" id="pillsReguas"></div>
+    </div>
+  </section>
+
+  <!-- COLABORADORAS -->
+  <section class="section">
+    <h3>Produtividade individual</h3>
+    <div class="grid g3" id="cards"></div>
+  </section>
+
+  <!-- GRÁFICO + RANKING -->
+  <section class="section grid g2">
+    <div class="card">
+      <h3>QIA por dia</h3>
+      <div class="chartbox"><canvas id="chartDia"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Ranking do mês</h3>
+      <table id="ranking"></table>
+      <p class="help" style="margin-top:10px">Sequência = dias úteis seguidos batendo a meta diária individual.</p>
+    </div>
+  </section>
+
+  <!-- ANO -->
+  <section class="section card">
+    <h3 id="tituloAno">Evolução no ano</h3>
+    <div class="chartbox"><canvas id="chartAno"></canvas></div>
+    <div style="overflow-x:auto;margin-top:14px"><table id="tabelaAno"></table></div>
+  </section>
+
+  <!-- DETALHE -->
+  <section class="section card">
+    <div class="tabs" id="tabsDet">
+      <button data-t="regua" class="on">Por régua</button>
+      <button data-t="quinzena">Por quinzena</button>
+      <button data-t="pagamento">Forma de pagamento</button>
+    </div>
+    <table id="detalhe"></table>
+  </section>
+
+  <footer id="rodape"></footer>
+</div>
+
+<script>
+/* =========================================================
+   CONFIGURAÇÃO
+   Links CSV publicados da planilha "Consolidado Adimplência 2026 · Painel"
+   (abas Publicar e Metas). Se ficarem vazios, o painel mostra dados de exemplo.
+   ========================================================= */
+const CONFIG = {
+  CSV_LANCAMENTOS: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTo-6blZHS5tUvl0FmY1aA5PlxTgDf5acDyIXZo_50fJIbXbM_Fp8vEl4wEo2-pqJR6sGFleNbwLiKv/pub?gid=419967989&single=true&output=csv",   // aba "Publicar"
+  CSV_METAS: "https://docs.google.com/spreadsheets/d/e/2PACX-1vTo-6blZHS5tUvl0FmY1aA5PlxTgDf5acDyIXZo_50fJIbXbM_Fp8vEl4wEo2-pqJR6sGFleNbwLiKv/pub?gid=943386880&single=true&output=csv",         // aba "Metas"
+  COLABORADORAS: ["Janaína", "Ana Beatriz", "Jéssica Natieli"],
+  DIAS_UTEIS: [1,2,3,4,5,6],      // 0=dom, 1=seg ... 6=sáb
+  FERIADOS: ["2026-12-24","2026-12-25","2026-12-31","2027-01-01"],
+  META_PADRAO: 0,                 // 0 = sem meta definida; o painel mostra só o realizado
+  CORES: ["#3ee0a8","#7cc4ff","#ffb648","#d59bff"]
+};
+
+const REGUAS = ["NR","1 a 3","4 a 6","6+"];
+const MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+let LANC = [], METAS = [], usandoExemplo = false, chart = null, chartAno = null, abaDet = "regua";
+
+/* ---------- utilitários ---------- */
+const $ = s => document.querySelector(s);
+const fmt = n => Math.round(n).toLocaleString("pt-BR");
+const brl = n => n.toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const pct = n => (isFinite(n)?n:0).toLocaleString("pt-BR",{maximumFractionDigits:1})+"%";
+const iso = d => d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().trim();
+
+function parseCSV(txt){
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<txt.length;i++){
+    const c=txt[i];
+    if(q){ if(c=='"'){ if(txt[i+1]=='"'){cell+='"';i++;} else q=false; } else cell+=c; }
+    else if(c=='"') q=true;
+    else if(c==','){row.push(cell);cell="";}
+    else if(c=='\n'){row.push(cell);rows.push(row);row=[];cell="";}
+    else if(c!='\r') cell+=c;
+  }
+  if(cell||row.length){row.push(cell);rows.push(row);}
+  const head=rows.shift().map(h=>norm(h));
+  return rows.filter(r=>r.some(v=>v.trim())).map(r=>Object.fromEntries(head.map((h,i)=>[h,(r[i]||"").trim()])));
+}
+function num(v){
+  if(typeof v==="number") return v;
+  v=String(v||"").replace(/R\$|\s/g,"");
+  if(v.includes(",")) v=v.replace(/\./g,"").replace(",",".");
+  const n=parseFloat(v); return isNaN(n)?0:n;
+}
+function data(v){
+  v=String(v||"").trim(); let m;
+  if(m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/)) return new Date(+m[3],m[2]-1,+m[1]);
+  if(m=v.match(/^(\d{4})-(\d{2})-(\d{2})/)) return new Date(+m[1],m[2]-1,+m[3]);
+  return null;
+}
+function mesRef(v){const m=String(v||"").match(/^(\d{1,2})\/(\d{4})/);return m?(+m[2])*100+(+m[1]-1):null;}
+const chaveMes=r=>r.ref!=null?r.ref:r.data.getFullYear()*100+r.data.getMonth();
+function regua(v){
+  const s=norm(v);
+  if(!s) return "";
+  if(s==="n"||s.startsWith("nr")||s.includes("rejeit")) return "NR";
+  if(s.includes("1")&&s.includes("3")) return "1 a 3";
+  if(s.includes("4")&&s.includes("6")) return "4 a 6";
+  if(s.startsWith("6")||s.includes("desfil")||s.includes("massa")) return "6+";
+  return "Outros";
+}
+function pessoa(v){
+  const s=norm(v);
+  return CONFIG.COLABORADORAS.find(c=>s.startsWith(norm(c).split(" ")[0]) || norm(c)===s) || v;
+}
+function ehDiaUtil(d){ return CONFIG.DIAS_UTEIS.includes(d.getDay()) && !CONFIG.FERIADOS.includes(iso(d)); }
+function diasUteis(ano,mes){ const out=[];const d=new Date(ano,mes,1);while(d.getMonth()===mes){if(ehDiaUtil(d))out.push(new Date(d));d.setDate(d.getDate()+1);}return out; }
+
+/* ---------- carga ---------- */
+async function carregar(){
+  try{
+    if(!CONFIG.CSV_LANCAMENTOS) throw "sem-link";
+    const bust="&_="+Date.now();
+    const [l,m]=await Promise.all([
+      fetch(CONFIG.CSV_LANCAMENTOS+(CONFIG.CSV_LANCAMENTOS.includes("?")?bust:"?"+bust.slice(1))).then(r=>r.text()),
+      CONFIG.CSV_METAS?fetch(CONFIG.CSV_METAS+(CONFIG.CSV_METAS.includes("?")?bust:"?"+bust.slice(1))).then(r=>r.text()):Promise.resolve("")
+    ]);
+    LANC=parseCSV(l).map(r=>({
+      data:data(r["data"]), ref:mesRef(r["mes ref"]), colab:pessoa(r["colaboradora"]), regua:regua(r["regua"]),
+      qia:num(r["qia"]), valor:num(r["valor pago"]||r["valor"]),
+      pag:r["forma de pagamento"]||"Não informado", alterou:/^s/i.test(r["alterou contrato"]||"")
+    })).filter(r=>r.data);
+    METAS=m?parseCSV(m).map(r=>({mes:r["mes"],colab:pessoa(r["colaboradora"]),meta:num(r["meta qia"])})):[];
+    usandoExemplo=false;
+  }catch(e){
+    gerarExemplo(); usandoExemplo=true;
+  }
+  montarMeses(); render();
+}
+
+function gerarExemplo(){
+  LANC=[];METAS=[];let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646;};
+  const hoje=new Date();const pags=["Cartão de Crédito","Cartão de Débito","Pix","Pix","Link Sistema"];
+  for(let k=2;k>=0;k--){
+    const ref=new Date(hoje.getFullYear(),hoje.getMonth()-k,1);
+    const fim=k===0?hoje.getDate():new Date(ref.getFullYear(),ref.getMonth()+1,0).getDate();
+    CONFIG.COLABORADORAS.forEach((c,ci)=>{
+      METAS.push({mes:`${String(ref.getMonth()+1).padStart(2,"0")}/${ref.getFullYear()}`,colab:c,meta:300});
+      for(let d=1;d<=fim;d++){
+        const dt=new Date(ref.getFullYear(),ref.getMonth(),d); if(!ehDiaUtil(dt)) continue;
+        const n=Math.round(8+rnd()*10+ci*2);
+        for(let i=0;i<n;i++){
+          const r=rnd();const rg=r<.35?"NR":r<.75?"1 a 3":r<.93?"4 a 6":"6+";
+          const q=rg==="NR"?1:rg==="1 a 3"?1+Math.floor(rnd()*3):3+Math.floor(rnd()*4);
+          LANC.push({data:dt,colab:c,regua:rg,qia:q,valor:q*(29+rnd()*6),pag:pags[Math.floor(rnd()*pags.length)],alterou:rnd()<.12});
+        }
+      }
+    });
+  }
+}
+
+function montarMeses(){
+  const set=new Set(LANC.map(chaveMes));
+  const hoje=new Date(); set.add(hoje.getFullYear()*100+hoje.getMonth());
+  const arr=[...set].sort((a,b)=>b-a); const atual=$("#selMes").value;
+  $("#selMes").innerHTML=arr.map(k=>`<option value="${k}">${MESES[k%100]} ${Math.floor(k/100)}</option>`).join("");
+  if(atual && arr.includes(+atual)) $("#selMes").value=atual;
+}
+
+function metaDe(colab,ano,mes){
+  const chaves=[`${String(mes+1).padStart(2,"0")}/${ano}`,`${mes+1}/${ano}`,`${ano}-${String(mes+1).padStart(2,"0")}`,norm(MESES[mes])];
+  const m=METAS.find(x=>norm(x.colab)===norm(colab)&&chaves.some(k=>norm(x.mes).startsWith(norm(k))));
+  return m&&m.meta?m.meta:CONFIG.META_PADRAO;
+}
+
+/* ---------- cálculo ---------- */
+function calcular(ano,mes){
+  const hoje=new Date();hoje.setHours(0,0,0,0);
+  const mesAtual=hoje.getFullYear()===ano&&hoje.getMonth()===mes;
+  const uteis=diasUteis(ano,mes);
+  const ref=mesAtual?hoje:new Date(ano,mes+1,0);
+  const restantes=mesAtual?uteis.filter(d=>d>=hoje).length:0;
+  const decorridos=uteis.filter(d=>d<ref||(!mesAtual&&d<=ref)).length;
+  const doMes=LANC.filter(r=>chaveMes(r)===ano*100+mes);
+
+  const pessoas=CONFIG.COLABORADORAS.map((c,i)=>{
+    const L=doMes.filter(r=>r.colab===c);
+    const meta=metaDe(c,ano,mes);
+    const qia=L.reduce((s,r)=>s+r.qia,0);
+    const qiaHoje=mesAtual?L.filter(r=>iso(r.data)===iso(hoje)).reduce((s,r)=>s+r.qia,0):0;
+    const qiaAteOntem=qia-qiaHoje;
+    const metaHoje=meta&&mesAtual&&restantes>0?Math.max(0,Math.ceil((meta-qiaAteOntem)/restantes)):0;
+    const valor=L.reduce((s,r)=>s+r.valor,0);
+    const porRegua=Object.fromEntries(REGUAS.map(g=>[g,{qia:L.filter(r=>r.regua===g).reduce((s,r)=>s+r.qia,0),n:L.filter(r=>r.regua===g).length}]));
+    const pix=L.filter(r=>norm(r.pag).includes("pix")).length;
+    const alter=L.filter(r=>r.alterou).length;
+    const q1=L.filter(r=>r.data.getDate()<=15).reduce((s,r)=>s+r.qia,0), q2=qia-q1;
+    const porPag={};L.forEach(r=>{porPag[r.pag]=(porPag[r.pag]||0)+1;});
+    // sequência de dias batendo meta diária (meta diária fixa = meta / dias úteis)
+    const metaDiaFixa=meta/(uteis.length||1);let seq=0;if(!meta)seq=null;
+    const passados=uteis.filter(d=>mesAtual?d<hoje:true).reverse();
+    for(const d of (meta?passados:[])){const v=L.filter(r=>iso(r.data)===iso(d)).reduce((s,r)=>s+r.qia,0);if(v>=metaDiaFixa)seq++;else break;}
+    const ritmo=decorridos?qiaAteOntem/(mesAtual?decorridos:uteis.length):0;
+    const projecao=mesAtual?qiaAteOntem+ritmo*restantes:qia;
+    return {c,i,meta,qia,qiaHoje,metaHoje,valor,ticket:L.length?valor/L.length:0,porRegua,pixPct:L.length?pix/L.length*100:0,matr:L.filter(r=>r.qia>0).length,alterPct:L.length?alter/L.length*100:0,q1,q2,porPag,seq,projecao,lanc:L.length};
+  });
+  return {mesAtual,uteis,restantes,decorridos,pessoas,doMes,hoje};
+}
+
+/* ---------- render ---------- */
+function ring(valor,total,label,cor){
+  const p=total?Math.min(valor/total,1):0, R=82, C=2*Math.PI*R;
+  return `<svg width="190" height="190"><circle cx="95" cy="95" r="${R}" stroke="rgba(255,255,255,.08)" stroke-width="16" fill="none"/>
+  <circle cx="95" cy="95" r="${R}" stroke="${cor||"var(--accent)"}" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-p)}" style="transition:stroke-dashoffset 1s"/></svg>
+  <div class="center"><div><div class="big">${fmt(valor)}</div><div class="sub">${label}</div><div class="pct">${pct(total?valor/total*100:0)}</div></div></div>`;
+}
+function statusDe(p,atual){return p>=100?["ok",atual?"No ritmo da meta":"Meta batida"]:p>=85?["mid","Perto da meta"]:["low","Abaixo do ritmo"];}
+
+function render(){
+  const k=+$("#selMes").value, ano=Math.floor(k/100), mes=k%100;
+  const R=calcular(ano,mes), P=R.pessoas;
+  const meta=P.reduce((s,p)=>s+p.meta,0), qia=P.reduce((s,p)=>s+p.qia,0);
+  const metaHoje=P.reduce((s,p)=>s+p.metaHoje,0), qiaHoje=P.reduce((s,p)=>s+p.qiaHoje,0);
+  const proj=P.reduce((s,p)=>s+p.projecao,0);
+
+  $("#banner").style.display=usandoExemplo?"block":"none";
+  $("#banner").textContent="Você está vendo dados de exemplo. Cole os links CSV da planilha no bloco CONFIG do arquivo index.html para mostrar os números reais.";
+  $("#hoje").textContent="Painel da unidade · "+new Date().toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long"});
+  $("#tagMes").textContent=`${MESES[mes]} · ${R.mesAtual?R.decorridos+" de "+R.uteis.length+" dias úteis":"mês fechado"}`;
+
+  $("#ajudaMeta").style.display=(R.mesAtual&&meta)?"block":"none";
+  if(!meta){
+    $("#ringUnidade").innerHTML=ring(qia,qia||1,"QIAs no mês");
+    $("#faltamHoje").textContent=R.mesAtual?`${fmt(qiaHoje)} QIAs lançados hoje`:`Mês fechado com ${fmt(qia)} QIAs`;
+    $("#metaMesTxt").textContent=`${fmt(qia)} QIAs · meta não definida`;
+    $("#metaMesBar").style.width="0%";
+    $("#faltamMes").textContent="Preencha a aba Metas da planilha para ver o avanço";
+    $("#projecao").textContent=R.mesAtual?`Projeção: ${fmt(proj)} QIAs`:"";
+  }else{
+    if(R.mesAtual){
+      $("#ringUnidade").innerHTML=ring(qiaHoje,metaHoje,"de "+fmt(metaHoje)+" hoje");
+      const f=Math.max(0,metaHoje-qiaHoje);
+      $("#faltamHoje").textContent=f>0?`Faltam ${fmt(f)} QIAs hoje`:"Meta de hoje batida! 🎯";
+    }else{
+      $("#ringUnidade").innerHTML=ring(qia,meta,"de "+fmt(meta));
+      $("#faltamHoje").textContent=qia>=meta?"Mês fechado com meta batida 🎯":`Mês fechado em ${pct(qia/meta*100)} da meta`;
+    }
+    $("#metaMesTxt").textContent=`${fmt(qia)} de ${fmt(meta)} · ${pct(qia/meta*100)}`;
+    $("#metaMesBar").style.width=Math.min(100,qia/meta*100)+"%";
+    $("#faltamMes").textContent=qia>=meta?"Meta do mês batida":`Faltam ${fmt(meta-qia)} QIAs no mês`;
+    $("#projecao").textContent=R.mesAtual?`Projeção: ${fmt(proj)} (${pct(proj/meta*100)})`:"";
+  }
+
+  const tot=g=>P.reduce((s,p)=>s+p.porRegua[g].qia,0);
+  $("#pillsReguas").innerHTML=REGUAS.map(g=>`<div class="pill"><b>${fmt(tot(g))}</b>${g}</div>`).join("")
+    +`<div class="pill"><b>${brl(P.reduce((s,p)=>s+p.valor,0))}</b>arrecadado</div>`;
+
+  const sc=p=>p.meta?p.qia/p.meta:p.qia/1e6;const ordem=[...P].sort((a,b)=>sc(b)-sc(a));
+  $("#cards").innerHTML=P.map(p=>{
+    const pm=p.meta?p.qia/p.meta*100:0, ref=R.mesAtual?p.projecao/p.meta*100:pm;const [cl,tx]=p.meta?statusDe(ref,R.mesAtual):["mid","Meta não definida"];
+    const cor=CONFIG.CORES[p.i%CONFIG.CORES.length];
+    const ini=p.c.split(" ").map(w=>w[0]).slice(0,2).join("").toUpperCase();
+    return `<div class="card person">
+      <div class="head"><div class="avatar" style="background:${cor}">${ini}</div>
+        <div><div class="name">${p.c}</div><div class="muted" style="font-size:13px">${fmt(p.matr)} matrículas convertidas</div></div>
+        <div class="rank">${ordem.indexOf(p)+1}º</div></div>
+      ${R.mesAtual?`<div class="row"><span>Hoje</span><b>${fmt(p.qiaHoje)} de ${fmt(p.metaHoje)}</b></div>
+      <div class="bar"><i style="width:${Math.min(100,p.metaHoje?p.qiaHoje/p.metaHoje*100:0)}%;background:${cor}"></i></div>`:""}
+      <div class="row" style="margin-top:10px"><span>Mês</span><b>${p.meta?`${fmt(p.qia)} de ${fmt(p.meta)} · ${pct(pm)}`:`${fmt(p.qia)} QIAs`}</b></div>
+      <div class="bar"><i style="width:${Math.min(100,pm)}%"></i></div>
+      <span class="status ${cl}">${tx}${R.mesAtual&&p.meta?" · projeção "+pct(p.projecao/p.meta*100):R.mesAtual?" · projeção "+fmt(p.projecao)+" QIAs":""}</span>
+      <div class="mini">
+        <div><small>NR</small><b>${fmt(p.porRegua["NR"].qia)}</b></div>
+        <div><small>1 a 3</small><b>${fmt(p.porRegua["1 a 3"].qia)}</b></div>
+        <div><small>4 a 6</small><b>${fmt(p.porRegua["4 a 6"].qia)}</b></div>
+        <div><small>6+</small><b>${fmt(p.porRegua["6+"].qia)}</b></div>
+        <div><small>Arrecadado</small><b>${brl(p.valor)}</b></div>
+        <div><small>Ticket médio</small><b>${brl(p.ticket)}</b></div>
+        <div><small>% Pix</small><b>${pct(p.pixPct)}</b></div>
+        <div><small>Alterou contrato</small><b>${pct(p.alterPct)}</b></div>
+      </div></div>`;
+  }).join("");
+
+  $("#ranking").innerHTML=`<tr><th>Colaboradora</th><th>QIA</th><th>% meta</th><th>Sequência</th></tr>`+
+    ordem.map((p,i)=>`<tr><td>${["🥇","🥈","🥉"][i]||""} ${p.c}</td><td>${fmt(p.qia)}</td><td>${p.meta?pct(p.qia/p.meta*100):"-"}</td><td>${p.seq==null?"-":p.seq+" dia"+(p.seq===1?"":"s")}</td></tr>`).join("");
+
+  // gráfico
+  const dias=[];const ult=R.mesAtual?R.hoje.getDate():new Date(ano,mes+1,0).getDate();
+  for(let d=1;d<=ult;d++)dias.push(d);
+  const ds=P.map(p=>({label:p.c,backgroundColor:CONFIG.CORES[p.i%CONFIG.CORES.length],borderRadius:4,
+    data:dias.map(d=>R.doMes.filter(r=>r.colab===p.c&&r.data.getMonth()===mes&&r.data.getDate()===d).reduce((s,r)=>s+r.qia,0))}));
+  if(chart)chart.destroy();
+  if(!window.Chart){const cv=$("#chartDia");if(cv)cv.parentNode.innerHTML='<p class="help">Gráfico indisponível: sem conexão com a biblioteca de gráficos.</p>';}
+  else{
+    chart=new Chart($("#chartDia"),{type:"bar",data:{labels:dias,datasets:ds},
+      options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:"#cfeee2"}}},
+      scales:{x:{stacked:true,ticks:{color:"#9cc9b8"},grid:{display:false}},y:{stacked:true,ticks:{color:"#9cc9b8"},grid:{color:"rgba(255,255,255,.06)"}}}}});
+  }
+  renderDetalhe(P);
+  renderAno(ano);
+  $("#rodape").textContent=`Atualizado em ${new Date().toLocaleString("pt-BR")} · ${usandoExemplo?"dados de exemplo":"fonte: planilha de lançamentos"}`;
+}
+
+function renderAno(ano){
+  const mesesComDado=[...new Set(LANC.map(chaveMes))].filter(k=>Math.floor(k/100)===ano).sort((a,b)=>a-b);
+  $("#tituloAno").textContent=`Evolução em ${ano} · QIA por mês`;
+  const tot=(c,k)=>LANC.filter(r=>r.colab===c&&chaveMes(r)===k).reduce((s,r)=>s+r.qia,0);
+  const labels=mesesComDado.map(k=>MESES[k%100].slice(0,3));
+  const ds=CONFIG.COLABORADORAS.map((c,i)=>({label:c,data:mesesComDado.map(k=>tot(c,k)),borderColor:CONFIG.CORES[i%CONFIG.CORES.length],backgroundColor:CONFIG.CORES[i%CONFIG.CORES.length],tension:.3,pointRadius:4}));
+  if(chartAno)chartAno.destroy();
+  if(!window.Chart){const cv=$("#chartAno");if(cv)cv.parentNode.innerHTML='<p class="help">Gráfico indisponível: sem conexão com a biblioteca de gráficos.</p>';}
+  else chartAno=new Chart($("#chartAno"),{type:"line",data:{labels,datasets:ds},options:{maintainAspectRatio:false,plugins:{legend:{labels:{color:"#cfeee2"}}},scales:{x:{ticks:{color:"#9cc9b8"},grid:{display:false}},y:{beginAtZero:true,ticks:{color:"#9cc9b8"},grid:{color:"rgba(255,255,255,.06)"}}}}});
+  const linhas=CONFIG.COLABORADORAS.map(c=>{const v=mesesComDado.map(k=>tot(c,k));const n=v.filter(x=>x>0).length;const t=v.reduce((a,b)=>a+b,0);
+    return `<tr><td>${c}</td>${v.map(x=>`<td>${x?fmt(x):"-"}</td>`).join("")}<td><b>${fmt(t)}</b></td><td>${n?fmt(t/n):"-"}</td></tr>`;}).join("");
+  const totMes=mesesComDado.map(k=>CONFIG.COLABORADORAS.reduce((s,c)=>s+tot(c,k),0));
+  $("#tabelaAno").innerHTML=`<tr><th>Colaboradora</th>${labels.map(l=>`<th>${l}</th>`).join("")}<th>Total</th><th>Média/mês</th></tr>`+linhas+
+    `<tr><td><b>Time</b></td>${totMes.map(x=>`<td><b>${fmt(x)}</b></td>`).join("")}<td><b>${fmt(totMes.reduce((a,b)=>a+b,0))}</b></td><td></td></tr>`;
+}
+
+function renderDetalhe(P){
+  let h="";
+  if(abaDet==="regua"){
+    h=`<tr><th>Colaboradora</th>${REGUAS.map(g=>`<th>${g}<br>QIA · matr.</th>`).join("")}</tr>`+
+      P.map(p=>`<tr><td>${p.c}</td>${REGUAS.map(g=>`<td>${fmt(p.porRegua[g].qia)} · ${fmt(p.porRegua[g].n)}</td>`).join("")}</tr>`).join("");
+  }else if(abaDet==="quinzena"){
+    h=`<tr><th>Colaboradora</th><th>1ª quinzena</th><th>2ª quinzena</th><th>Variação</th></tr>`+
+      P.map(p=>`<tr><td>${p.c}</td><td>${fmt(p.q1)}</td><td>${fmt(p.q2)}</td><td>${p.q1?pct((p.q2-p.q1)/p.q1*100):"-"}</td></tr>`).join("");
+  }else{
+    const formas=[...new Set(P.flatMap(p=>Object.keys(p.porPag)))].sort();
+    h=`<tr><th>Colaboradora</th>${formas.map(f=>`<th>${f}</th>`).join("")}</tr>`+
+      P.map(p=>`<tr><td>${p.c}</td>${formas.map(f=>`<td>${fmt(p.porPag[f]||0)}</td>`).join("")}</tr>`).join("");
+  }
+  $("#detalhe").innerHTML=h;
+}
+
+$("#selMes").addEventListener("change",render);
+$("#btnAtualizar").addEventListener("click",carregar);
+document.querySelectorAll("#tabsDet button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll("#tabsDet button").forEach(x=>x.classList.remove("on"));b.classList.add("on");abaDet=b.dataset.t;render();
+}));
+carregar();
+setInterval(carregar,10*60*1000); // recarrega a cada 10 minutos
+</script>
+</body>
+</html>
