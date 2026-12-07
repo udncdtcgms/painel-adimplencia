@@ -24,7 +24,7 @@
   .hello h1 span{color:var(--accent)}
   .card{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;padding:20px}
   .grid{display:grid;gap:16px}
-  .g4{grid-template-columns:repeat(4,1fr)}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
   .g3{grid-template-columns:repeat(3,1fr)}
   .g2{grid-template-columns:1.4fr 1fr}
   @media(max-width:980px){.g4{grid-template-columns:repeat(2,1fr)}.g3,.g2{grid-template-columns:1fr}.hello h1{font-size:28px}}
@@ -65,6 +65,20 @@
   .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
   .tabs button.on{background:var(--accent);color:#04281f;border-color:var(--accent)}
   .scroll{overflow-x:auto}
+  .sit{border-radius:16px;padding:12px 14px;margin-bottom:12px;border:1px solid var(--line)}
+  .sit.ok{background:rgba(62,224,168,.12);border-color:rgba(62,224,168,.45)}
+  .sit.mid{background:rgba(255,182,72,.12);border-color:rgba(255,182,72,.45)}
+  .sit.low{background:rgba(255,107,107,.12);border-color:rgba(255,107,107,.45)}
+  .sit.ok,.sit.mid,.sit.low{color:var(--txt)}
+  .sit .tit{font-weight:800;font-size:15px;margin-bottom:8px}
+  .sit.ok .tit{color:var(--good)} .sit.mid .tit{color:var(--warn)} .sit.low .tit{color:var(--bad)}
+  .grade{width:100%;font-size:13px;border-collapse:collapse}
+  .grade td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.07);text-align:left;white-space:normal}
+  .grade td.v{text-align:right;white-space:nowrap}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .dot.ok{background:var(--good)} .dot.mid{background:var(--warn)} .dot.low{background:var(--bad)}
+  .todo{margin:10px 0 0 0;padding-left:18px;font-size:13px;line-height:1.55}
+  .todo b{color:var(--accent2)}
 </style>
 </head>
 <body>
@@ -147,7 +161,8 @@ var CONFIG = {
   COLABORADORAS: ["Janaína", "Ana Beatriz", "Jéssica Natieli"],
   DIAS_UTEIS: [1,2,3,4,5,6],
   FERIADOS: ["2026-12-24","2026-12-25","2026-12-31","2027-01-01"],
-  CORES: ["#3ee0a8","#7cc4ff","#ffb648","#d59bff"]
+  CORES: ["#3ee0a8","#7cc4ff","#ffb648","#d59bff"],
+  INICIO_EXTRAS: 202611   // metas de TIM Controle e Refuturiza valem a partir de dezembro/2026 (ano*100 + mês-1)
 };
 var REGRAS = {
   CONCILIACAO: [[180,275],[200,325],[220,375],[240,425],[260,475],[280,525],[300,575],[320,625]],
@@ -158,7 +173,7 @@ var REGRAS = {
 };
 var REGUAS = ["NR","1 a 3","4 a 6","6+"];
 var MESES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
-var LANC = [], HOMOLOG = [], usandoExemplo = false, chart = null, chartAno = null, abaDet = "regua", abaAno = "conv";
+var LANC = [], EXTRAS = [], HOMOLOG = [], usandoExemplo = false, chart = null, chartAno = null, abaDet = "regua", abaAno = "conv";
 
 /* ================== utilitários ================== */
 function $(s){ return document.querySelector(s); }
@@ -201,6 +216,8 @@ function chaveMes(r){ return r.ref!=null?r.ref:r.data.getFullYear()*100+r.data.g
 function regua(v){
   var s=norm(v);
   if(!s) return "";
+  if(s.indexOf("tim")===0) return "TIM Controle";
+  if(s.indexOf("refut")===0) return "Refuturiza";
   if(s==="n"||s.indexOf("nr")===0) return "NR";
   if(s==="1 a 3") return "1 a 3";
   if(s==="4 a 6") return "4 a 6";
@@ -227,16 +244,18 @@ function carregar(){
       return {data:data(r["data"]), ref:mesRef(r["mes ref"]), colab:pessoa(r["colaboradora"]), regua:regua(r["regua"]),
         qia:q, valor:num(r["valor pago"]), pag:r["forma de pagamento"]||"Não informado", alterou:/^s/i.test(r["alterou contrato"]||"")};
     }).filter(function(r){ return r.data; });
+    EXTRAS=LANC.filter(function(r){ return r.regua==="TIM Controle"||r.regua==="Refuturiza"; });
+    LANC=LANC.filter(function(r){ return r.regua!=="TIM Controle"&&r.regua!=="Refuturiza"; });
     HOMOLOG=res[1]?parseCSV(res[1]).map(function(r){
-      var k=Object.keys(r).filter(function(x){return x.indexOf("homolog")===0;})[0];
-      var v=k?num(r[k]):0; if(v>1) v=v/100;
-      return {mes:r["mes"], colab:pessoa(r["colaboradora"]), h:v};
+      function col(t){ var k=Object.keys(r).filter(function(x){return x.indexOf(t)===0;})[0]; return k?String(r[k]).trim():""; }
+      var v=num(col("homolog")); if(v>1) v=v/100;
+      return {mes:r["mes"], colab:pessoa(r["colaboradora"]), h:v, alvoConv:col("alvo matr"), alvoAlt:col("alvo alter"), tim:col("meta tim"), ref:col("meta refut")};
     }):[];
     usandoExemplo=false; montarMeses(); render();
   }).catch(function(){ gerarExemplo(); usandoExemplo=true; montarMeses(); render(); });
 }
 function gerarExemplo(){
-  LANC=[];HOMOLOG=[];var seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
+  LANC=[];EXTRAS=[];HOMOLOG=[];var seed=7;function rnd(){seed=(seed*16807)%2147483647;return (seed-1)/2147483646;}
   var hoje=new Date(), pags=["Pix","Link Sistema","Depósito bancário","Cartão de Débito"];
   for(var k=2;k>=0;k--){
     var ref=new Date(hoje.getFullYear(),hoje.getMonth()-k,1);
@@ -261,10 +280,15 @@ function montarMeses(){
   $("#selMes").innerHTML=arr.map(function(k){ return '<option value="'+k+'">'+MESES[k%100]+' '+Math.floor(k/100)+'</option>'; }).join("");
   if(atual && arr.indexOf(+atual)>=0) $("#selMes").value=atual;
 }
+var PADRAO_METAS={alvoConv:180, alvoAlt:100, tim:2, ref:2};
 function homologDe(colab,ano,mes){
-  var ch=[String(mes+1).padStart(2,"0")+"/"+ano, (mes+1)+"/"+ano];
-  for(var i=0;i<HOMOLOG.length;i++){ var x=HOMOLOG[i]; if(x.colab===colab && ch.indexOf(String(x.mes).trim())>=0 && x.h>0) return {h:x.h, inf:true}; }
-  return {h:1, inf:false};
+  var ch=[String(mes+1).padStart(2,"0")+"/"+ano, (mes+1)+"/"+ano], x=null;
+  for(var i=0;i<HOMOLOG.length;i++){ if(HOMOLOG[i].colab===colab && ch.indexOf(String(HOMOLOG[i].mes).trim())>=0){ x=HOMOLOG[i]; break; } }
+  function n(v,d){ return (v==null || String(v).trim()==="" || isNaN(num(v)))?d:num(v); }
+  var extrasAtivos=(ano*100+mes)>=CONFIG.INICIO_EXTRAS;
+  return {h:(x&&x.h>0)?x.h:1, inf:!!(x&&x.h>0),
+    alvoConv:n(x&&x.alvoConv,PADRAO_METAS.alvoConv), alvoAlt:n(x&&x.alvoAlt,PADRAO_METAS.alvoAlt),
+    tim:n(x&&x.tim,extrasAtivos?PADRAO_METAS.tim:0), ref:n(x&&x.ref,extrasAtivos?PADRAO_METAS.ref:0)};
 }
 
 /* ================== cálculo da premiação ================== */
@@ -316,8 +340,52 @@ function calcular(ano,mes){
     var ritmoC=decorridos?p.conv/decorridos:0, ritmoA=decorridos?p.alt/decorridos:0;
     p.projConv=mesAtual?Math.round(p.conv+ritmoC*restantes):p.conv;
     p.projAlt=mesAtual?Math.round(p.alt+ritmoA*restantes):p.alt;
+    situacao(p,mesAtual,uteis,restantes,decorridos,hoje,ano,mes);
   });
   return {mesAtual:mesAtual,uteis:uteis,restantes:restantes,decorridos:decorridos,P:P,doMes:doMes,hoje:hoje};
+}
+
+/* ================== situação: onde estou, onde quero chegar, o que fazer ================== */
+var ORDEM_SINAL={ok:0,mid:1,low:2};
+function pior(a){ var w="ok"; a.forEach(function(s){ if(ORDEM_SINAL[s]>ORDEM_SINAL[w]) w=s; }); return w; }
+function situacao(p,mesAtual,uteis,restantes,decorridos,hoje,ano,mes){
+  var M=p.hm;
+  function sinal(atual,alvo){
+    if(!alvo||atual>=alvo) return "ok"; if(!mesAtual) return "low";
+    var need=(alvo-atual)/Math.max(restantes,1), ritmo=decorridos?atual/decorridos:0;
+    return ritmo>=need?"ok":ritmo>=need*0.8?"mid":"low";
+  }
+  p.alvoConv=M.alvoConv; p.alvoAlt=M.alvoAlt;
+  p.sConv=sinal(p.conv,M.alvoConv); p.sAlt=sinal(p.alt,M.alvoAlt);
+  p.needConv=mesAtual&&restantes?Math.max(0,Math.ceil((M.alvoConv-p.conv)/restantes)):0;
+  p.needAlt=mesAtual&&restantes?Math.max(0,Math.ceil((M.alvoAlt-p.alt)/restantes)):0;
+  var qAt=mesAtual?(hoje.getDate()<=15?1:2):2;
+  var fimQ=qAt===1?new Date(ano,mes,15):new Date(ano,mes+1,0);
+  var diasQ=mesAtual?uteis.filter(function(d){ return d>=hoje && d<=fimQ; }).length:0;
+  var ex=EXTRAS.filter(function(r){ return r.colab===p.c && chaveMes(r)===ano*100+mes; });
+  function conta(prod,q){ return ex.filter(function(r){ return r.regua===prod && (q===1?r.data.getDate()<=15:r.data.getDate()>15); }).length; }
+  p.ex={tim:[conta("TIM Controle",1),conta("TIM Controle",2)], ref:[conta("Refuturiza",1),conta("Refuturiza",2)], metaTim:M.tim, metaRef:M.ref, qAt:qAt, diasQ:diasQ, fimQ:fimQ};
+  function sinalQ(feito,meta){ if(!meta||feito>=meta) return "ok"; if(!mesAtual) return "low"; return diasQ>=3?"mid":"low"; }
+  p.sTim=sinalQ(p.ex.tim[qAt-1],M.tim); p.sRef=sinalQ(p.ex.ref[qAt-1],M.ref);
+  p.sTicket=p.mens?(p.travaOk?"ok":"low"):(mesAtual?"mid":"low");
+  p.sinal=pior([p.sConv,p.sAlt,p.sTicket,p.sTim,p.sRef]);
+  var altQ=qAt===1?p.q1:p.q2, fimTxt=("0"+fimQ.getDate()).slice(-2)+"/"+("0"+(fimQ.getMonth()+1)).slice(-2), t=[];
+  if(mesAtual){
+    if(p.conv<M.alvoConv) t.push('Converter <b>'+p.needConv+' matrícula(s) hoje</b> para chegar a '+M.alvoConv+' no mês (faltam '+(M.alvoConv-p.conv)+').');
+    else t.push('Alvo de matrículas batido. Cada conversão a mais aproxima a próxima faixa.');
+    if(p.alt<M.alvoAlt) t.push('Fazer <b>'+p.needAlt+' alteração(ões) hoje</b> para chegar a '+M.alvoAlt+' no mês (faltam '+(M.alvoAlt-p.alt)+').');
+    else t.push('Alvo de alterações batido.');
+    if(altQ<60) t.push('Bônus da quinzena: faltam <b>'+(60-altQ)+' alterações</b> até '+fimTxt+'.');
+    if(p.ex.tim[qAt-1]<M.tim) t.push('Vender <b>'+(M.tim-p.ex.tim[qAt-1])+' TIM Controle</b> até '+fimTxt+'.');
+    if(p.ex.ref[qAt-1]<M.ref) t.push('Vender <b>'+(M.ref-p.ex.ref[qAt-1])+' Refuturiza</b> até '+fimTxt+'.');
+    if(p.mens&&!p.travaOk) t.push('Ticket de NR e 1 a 3 em <b>'+brl(p.ticket)+'</b>: evitar desconto. Cada mensalidade abaixo de R$ 31,70 puxa a média para baixo e bloqueia o prêmio de matrículas.');
+    if(!p.mens) t.push('Ainda sem lançamentos no mês. Lançar na planilha no mesmo dia da negociação.');
+  }else{
+    t.push('Matrículas: '+p.conv+' de '+M.alvoConv+(p.conv>=M.alvoConv?' (alvo batido)':' (faltaram '+(M.alvoConv-p.conv)+')')+'.');
+    t.push('Alterações: '+p.alt+' de '+M.alvoAlt+(p.alt>=M.alvoAlt?' (alvo batido)':' (faltaram '+(M.alvoAlt-p.alt)+')')+'.');
+    if(p.mens&&!p.travaOk) t.push('Ticket de NR e 1 a 3 fechou em '+brl(p.ticket)+', abaixo da trava de R$ 31,70.');
+  }
+  p.todo=t;
 }
 
 /* ================== render ================== */
@@ -343,7 +411,9 @@ function render(){
     ['Prêmio estimado do time',brl(totPrem),'conciliação + alterações + bônus × homologação'],
     ['Matrículas convertidas',fmt(totConv),'faixa inicial: 180 por colaboradora'],
     ['Alterações de forma de pagamento',fmt(totAlt),'faixa inicial: 30 por colaboradora'],
-    ['Ticket médio NR e 1 a 3',brl(tkT),tkT>=REGRAS.TICKET_MIN?'acima da trava de R$ 31,70':'abaixo da trava de R$ 31,70']
+    ['Ticket médio NR e 1 a 3',brl(tkT),tkT>=REGRAS.TICKET_MIN?'acima da trava de R$ 31,70':'abaixo da trava de R$ 31,70'],
+    ['TIM Controle · '+(P[0]?P[0].ex.qAt:1)+'ª quinzena',fmt(soma(P,function(p){return p.ex.tim[p.ex.qAt-1];}))+' / '+fmt(soma(P,function(p){return p.ex.metaTim;})),'meta somada do time'],
+    ['Refuturiza · '+(P[0]?P[0].ex.qAt:1)+'ª quinzena',fmt(soma(P,function(p){return p.ex.ref[p.ex.qAt-1];}))+' / '+fmt(soma(P,function(p){return p.ex.metaRef;})),'meta somada do time']
   ].map(function(x){ return '<div class="card kpi"><small>'+x[0]+'</small><b>'+x[1]+'</b><span>'+x[2]+'</span></div>'; }).join("");
 
   var ordem=P.slice().sort(function(a,b){ return b.total-a.total; });
@@ -354,6 +424,18 @@ function render(){
     var h='<div class="card person"><div class="head"><div class="avatar" style="background:'+cor+'">'+ini+'</div>'+
       '<div><div class="name">'+p.c+'</div><div class="muted" style="font-size:13px">'+fmt(p.qia)+' mensalidades · '+brl(p.valor)+'</div></div>'+
       '<div class="rank">'+(ordem.indexOf(p)+1)+'º</div></div>';
+    var TIT={ok:"No verde: no ritmo das metas",mid:"Atenção: ritmo um pouco abaixo",low:"No vermelho: precisa acelerar"};
+    if(!R.mesAtual) TIT={ok:"Mês fechado com as metas batidas",mid:"Mês fechado com pendências",low:"Mês fechado abaixo das metas"};
+    var qa=p.ex.qAt-1;
+    function lin(s,nome,v){ return '<tr><td><span class="dot '+s+'"></span>'+nome+'</td><td class="v">'+v+'</td></tr>'; }
+    h+='<div class="sit '+p.sinal+'"><div class="tit">'+TIT[p.sinal]+'</div><table class="grade">'+
+      '<tr><td class="muted">Onde estou</td><td class="v muted">onde quero chegar</td></tr>'+
+      lin(p.sConv,'Matrículas: '+fmt(p.conv),'alvo '+fmt(p.alvoConv))+
+      lin(p.sAlt,'Alterações (trocas): '+fmt(p.alt),'alvo '+fmt(p.alvoAlt))+
+      lin(p.sTicket,'Ticket NR e 1 a 3: '+brl(p.ticket),'mín. R$ 31,70')+
+      ((p.ex.metaTim||p.ex.tim[qa])?lin(p.sTim,'TIM Controle '+p.ex.qAt+'ª quinzena: '+p.ex.tim[qa],'meta '+p.ex.metaTim):'')+
+      ((p.ex.metaRef||p.ex.ref[qa])?lin(p.sRef,'Refuturiza '+p.ex.qAt+'ª quinzena: '+p.ex.ref[qa],'meta '+p.ex.metaRef):'')+
+      '</table><div class="falta" style="margin-top:8px">'+(R.mesAtual?'O que fazer hoje:':'Resumo do mês:')+'</div><ul class="todo">'+p.todo.map(function(x){return '<li>'+x+'</li>';}).join("")+'</ul></div>';
     h+='<div class="premio"><div class="row"><span class="muted">Prêmio estimado'+(R.mesAtual?' até agora':'')+'</span><b>'+brl(p.total)+'</b></div>'+
       '<div class="falta">Homologação M-2: '+(p.hm.inf?pct(p.hm.h*100):'não informada (100%)')+(p.maior?' · inclui maior conciliador':'')+'</div></div>';
     h+='<div class="bloco"><div class="t"><span>Conciliação de matrículas</span><span>'+(p.travaOk?brl(p.premConc):'bloqueado')+'</span></div>'+
